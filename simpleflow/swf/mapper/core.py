@@ -9,6 +9,7 @@ from datetime import datetime
 from typing import Any
 
 import boto3
+import botocore
 from botocore.exceptions import NoCredentialsError
 
 # NB: import logger directly from simpleflow so we benefit from the logging
@@ -54,11 +55,14 @@ class ConnectedSWFObject:
         # chain provider.
         cred_keys = ["aws_access_key_id", "aws_secret_access_key"]
         creds_ = {k: SETTINGS[k] for k in cred_keys if SETTINGS.get(k, None)}
+        config = botocore.config.Config(retries={"max_attempts": 1, "mode": "standard"})
 
         self.boto3_client = kwargs.pop("boto3_client", None)
         if not self.boto3_client:
             # raises EndpointConnectionError if region is wrong
-            self.boto3_client = get_or_create_boto3_client(region_name=self.region, service_name="swf", **creds_)
+            self.boto3_client = get_or_create_boto3_client(
+                region_name=self.region, service_name="swf", config=config, **creds_
+            )
 
         logger.debug(f"initiated connection to region={self.region}")
 

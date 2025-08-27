@@ -5,13 +5,16 @@ from contextvars import ContextVar
 from typing import Any
 
 import boto3
+import botocore
 
 from simpleflow.utils import json_dumps
 
 _client_var: ContextVar[dict] = ContextVar("boto3_clients")
 
 
-def get_or_create_boto3_client(*, region_name: str | None, service_name: str, **kwargs: Any):
+def get_or_create_boto3_client(
+    *, region_name: str | None, service_name: str, config: botocore.config.Config | None = None, **kwargs: Any
+):
     d = {
         "region_name": region_name,
         "service_name": service_name,
@@ -25,6 +28,6 @@ def get_or_create_boto3_client(*, region_name: str | None, service_name: str, **
     client = boto3_clients.get(key)
     if client is None:
         session = boto3.session.Session(region_name=region_name)
-        client = session.client(service_name, **kwargs)
+        client = session.client(service_name, config=config, **kwargs)
         boto3_clients[key] = client
     return client
